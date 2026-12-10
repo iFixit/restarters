@@ -54,6 +54,13 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 Helper to generate environment variables from secrets
 */}}
 {{- define "restarters.secretEnvVars" -}}
+{{- if .Values.secrets.appKey.enabled }}
+- name: APP_KEY
+  valueFrom:
+    secretKeyRef:
+      name: {{ .Values.secrets.appKey.secretName }}
+      key: {{ .Values.secrets.appKey.key }}
+{{- end }}
 {{- if .Values.secrets.mapKeys.enabled }}
 - name: MAPBOX_TOKEN
   valueFrom:
