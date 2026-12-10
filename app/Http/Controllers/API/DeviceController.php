@@ -369,9 +369,12 @@ class DeviceController extends Controller {
             ) = $this->validateDeviceParams($request,false);
 
         $event = Party::findOrFail($eventid);
+        $device = Device::findOrFail($iddevices);
 
-        if (!Fixometer::userHasEditEventsDevicesPermission($eventid, $user->id)) {
-            // Only hosts can add devices to events.
+        // Check the event the device is on now as well as the one the request names, or anyone who can edit
+        // devices on one event could rewrite (or move away) devices on any other.
+        if (!Fixometer::userHasEditEventsDevicesPermission($device->event, $user->id) ||
+            !Fixometer::userHasEditEventsDevicesPermission($eventid, $user->id)) {
             abort(403);
         }
 
@@ -394,7 +397,6 @@ class DeviceController extends Controller {
             'repaired_by' => $user->id,
         ];
 
-        $device = Device::findOrFail($iddevices);
         $device->update($data);
 
         event(new DeviceCreatedOrUpdated($device));

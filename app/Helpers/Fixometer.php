@@ -270,6 +270,34 @@ class Fixometer
         return false;
     }
 
+    /**
+     * Whether a user may create an event for a particular group: admins, coordinators of a network the group
+     * belongs to, and hosts of that group.
+     */
+    public static function userCanCreateEventsForGroup($groupId, $userId)
+    {
+        $user = User::find($userId);
+        $group = Group::find($groupId);
+
+        if (! $user || ! $group) {
+            return false;
+        }
+
+        if (self::hasRole($user, 'Administrator')) {
+            return true;
+        }
+
+        if (self::hasRole($user, 'NetworkCoordinator')) {
+            foreach ($group->networks as $network) {
+                if ($network->coordinators->contains($user)) {
+                    return true;
+                }
+            }
+        }
+
+        return self::userIsHostOfGroup($groupId, $userId);
+    }
+
     public static function userIsHostOfGroup($groupId, $userId)
     {
         $user_group_association = DB::table('users_groups')
