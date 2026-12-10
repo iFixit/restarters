@@ -16,7 +16,7 @@
             <LoginPage
                 csrf="{{ csrf_token() }}"
                 :error="{{ count($errors->all()) ? 'true' : 'false' }}"
-                time="{{ Crypt::encrypt(time()) }}"
+                time="{{ app('honeypot')->getEncryptedTime() }}"
                 email="{{ old('email') }}"
             />
         </div>
