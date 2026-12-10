@@ -213,6 +213,13 @@ secrets:
     data:
       mailUsername: "your-mail-username-here"
       mailPassword: "your-mail-password-here"
+  # Laravel encryption key from an existing secret. The container env var wins
+  # over the .env line, so leave envGroups.app.APP_KEY empty. Pods need a
+  # restart to pick up a changed key.
+  appKey:
+    enabled: false
+    secretName: "restarters-app-key"
+    key: "APP_KEY"
 
 # Environment variable groups - organized by functionality
 envGroups:
