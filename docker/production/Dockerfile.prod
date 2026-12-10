@@ -4,7 +4,7 @@ RUN GOBIN=/usr/bin go install github.com/go-task/task/v3/cmd/task@v3.43.3
 
 # Multi-stage build for Restarters production image
 # Build stage
-FROM php:8.2.35-fpm AS builder
+FROM php:8.2.36-fpm AS builder
 
 # Install build dependencies in a single layer with cleanup
 RUN apt-get update && \
@@ -60,7 +60,7 @@ RUN php artisan lang:js --no-lib resources/js/translations.js && \
     rm -rf node_modules
 
 # Production stage
-FROM php:8.2.35-fpm AS production
+FROM php:8.2.36-fpm AS production
 
 # Install minimal runtime dependencies
 RUN apt-get update && \
