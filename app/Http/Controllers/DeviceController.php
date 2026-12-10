@@ -7,7 +7,6 @@ use App\Models\Brands;
 use App\Models\Cluster;
 use App\Models\Device;
 use App\Events\DeviceCreatedOrUpdated;
-use App\Models\EventsUsers;
 use App\Models\Group;
 use App\Helpers\Fixometer;
 use App\Notifications\AdminAbnormalDevices;
@@ -69,6 +68,14 @@ class DeviceController extends Controller
 
     public function imageUpload(Request $request, $id)
     {
+        if ($id > 0) {
+            $device = Device::findOrFail($id);
+
+            if (! Fixometer::userHasEditEventsDevicesPermission($device->event, Auth::id())) {
+                abort(403);
+            }
+        }
+
         try {
             $images = [];
 
@@ -78,7 +85,6 @@ class DeviceController extends Controller
                 if ($id > 0) {
                     // We are adding a photo to an existing device.
                     $fn = $file->upload('file', 'image', $id, env('TBL_DEVICES'), true, false, true);
-                    $device = Device::findOrFail($id);
                     $images = $device->getImages();
                 } else {
                     // We are adding a photo for a device that hasn't yet been added.  Upload the file. We will add
@@ -108,13 +114,23 @@ class DeviceController extends Controller
 
     public function deleteImage($device_id, $idxref): RedirectResponse
     {
-        $user = Auth::user();
+        // The photo must belong to the device named, or this route could unlink any photo on the site (a group's,
+        // an event's, a user's) by its xref id.
+        $belongsToDevice = Xref::where('idxref', $idxref)
+            ->where('object_type', env('TBL_IMAGES'))
+            ->where('reference_type', env('TBL_DEVICES'))
+            ->where('reference', $device_id)
+            ->exists();
+
+        if (! $belongsToDevice) {
+            return redirect()->back()->with('message', __('devices.image_delete_error'));
+        }
 
         if ($device_id > 0) {
             // We are deleting a photo from an existing device.
-            $event_id = Device::find($device_id)->event;
-            $in_event = EventsUsers::where('event', $event_id)->where('user', Auth::user()->id)->first();
-            if (Fixometer::hasRole($user, 'Administrator') || is_object($in_event)) {
+            $event_id = Device::findOrFail($device_id)->event;
+
+            if (Fixometer::userHasEditEventsDevicesPermission($event_id, Auth::id())) {
                 $Image = new FixometerFile;
                 $Image->deleteImage($idxref);
 
