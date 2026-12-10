@@ -245,8 +245,9 @@ class EventController extends Controller
         // Get the user that the API has been authenticated as.
         $user = auth('api')->user();
 
-        // Emails are sensitive.
-        $showEmails = $user && !Fixometer::userHasEditPartyPermission($idevents, $user->id);
+        // Emails are sensitive: only people who can edit the event (its hosts,
+        // network coordinators, admins) may see them.
+        $showEmails = $user && Fixometer::userHasEditPartyPermission($idevents, $user->id);
         $volunteers = $party->expandVolunteers($party->allConfirmedVolunteers()->get(), $showEmails);
 
         return response()->json([
