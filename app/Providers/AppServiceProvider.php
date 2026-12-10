@@ -33,6 +33,11 @@ class AppServiceProvider extends ServiceProvider
 
         Schema::defaultStringLength(191);
 
+        // Swap msurguy/honeypot's service for one that never unserializes the posted my_time
+        // value. In boot() so it overrides the package's register(); the honeytime rule
+        // resolves 'honeypot' from the container when it validates, so it picks this up.
+        $this->app->singleton('honeypot', fn () => new \App\Services\SafeHoneypot);
+
         // Force HTTPS for all URLs when APP_URL is set to HTTPS
         if (parse_url(config('app.url'), PHP_URL_SCHEME) === 'https') {
             \URL::forceScheme('https');
