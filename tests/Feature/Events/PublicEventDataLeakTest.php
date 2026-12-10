@@ -168,4 +168,31 @@ class PublicEventDataLeakTest extends TestCase
         $this->assertNoSensitiveFields($content);
         $this->assertVolunteerObjectsAllowlistOnly($content);
     }
+
+    public function testVolunteersApiHidesEmailsFromUsersWhoCannotEditTheEvent(): void
+    {
+        [$event, $volunteer] = $this->createEventWithVolunteer();
+
+        $outsider = $this->createUserWithToken(Role::RESTARTER);
+
+        $response = $this->get('/api/events/' . $event->idevents . '/volunteers?api_token=' . $outsider->api_token);
+
+        $response->assertStatus(200);
+        $this->assertSame($volunteer->id, $response->json('volunteers.0.volunteer.id'));
+        $this->assertNull($response->json('volunteers.0.volunteer.email'));
+    }
+
+    public function testVolunteersApiShowsEmailsToTheEventsHosts(): void
+    {
+        [$event, $volunteer] = $this->createEventWithVolunteer();
+
+        $host = $this->createUserWithToken(Role::HOST);
+        $event->theGroup->addVolunteer($host);
+        $event->theGroup->makeMemberAHost($host);
+
+        $response = $this->get('/api/events/' . $event->idevents . '/volunteers?api_token=' . $host->api_token);
+
+        $response->assertStatus(200);
+        $this->assertSame($volunteer->email, $response->json('volunteers.0.volunteer.email'));
+    }
 }
