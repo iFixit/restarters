@@ -472,8 +472,7 @@ class EventController extends Controller
         // allow it.
         $autoapprove = $group->auto_approve;
 
-        if (!Fixometer::userCanCreateEvents($user)) {
-            // TODO: This doesn't check that they are a host of this particular group.
+        if (!Fixometer::userCanCreateEventsForGroup($groupid, $user->id)) {
             abort(403);
         }
 
